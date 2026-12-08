@@ -18,7 +18,7 @@ Touchdown props, scored as probability of at least one (Brier score, lower is be
 
 | Prop | Model | Recent average |
 |---|---|---|
-| Anytime TD | 0.1952 | 0.2069 |
+| Anytime TD | 0.1911 | 0.2022 |
 | Pass TDs (2+) | 0.2281 | 0.2370 |
 
 ## Calibration of over/under probabilities
@@ -27,7 +27,7 @@ When the model says X% chance of the over, how often did it go over? (stand-in l
 
 | Prop | Brier (raw) | Brier (calibrated) | Brier (always 50%) | <35% | 35-45% | 45-55% | 55-65% | >65% |
 |---|---|---|---|---|---|---|---|---|
-| Anytime TD | 0.1910 | 0.1910 | 0.2500 | 25→24 (n=24936) | 39→39 (n=4967) | 47→48 (n=558) | — | — |
+| Anytime TD | 0.1873 | 0.1873 | 0.2500 | 24→24 (n=28241) | 39→39 (n=4942) | 47→49 (n=533) | — | — |
 | Completions | 0.2423 | 0.2422 | 0.2500 | 31→30 (n=266) | 41→39 (n=1756) | 50→51 (n=3069) | 59→59 (n=1248) | 70→65 (n=267) |
 | Pass att | 0.2433 | 0.2431 | 0.2500 | 31→31 (n=204) | 41→38 (n=1458) | 50→49 (n=3226) | 59→58 (n=1404) | 70→63 (n=314) |
 | Pass TDs | 0.2342 | 0.2340 | 0.2500 | 30→28 (n=1439) | 40→41 (n=1986) | 50→53 (n=1664) | 60→58 (n=922) | 69→61 (n=595) |
