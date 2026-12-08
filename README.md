@@ -43,6 +43,9 @@ python picks.py --prop-lines props_lines.csv   # let player props compete for th
 python picks.py --replace            # re-pick games that haven't kicked off (after injury news)
 ```
 
+**Only Thursday picks count.** On any other day, `picks.py` shows a preview that isn't recorded
+(`--official` overrides). Once the Thursday picks exist, later runs that week show them.
+
 The top 10 are the highest-EV bets across spreads, moneylines, totals and (with your lines)
 player props. A spread and a moneyline on the same team count as one bet. "Edges" over 15% are
 skipped, because they almost always mean the model is missing news. Picks are saved to
