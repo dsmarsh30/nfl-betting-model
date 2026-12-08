@@ -31,7 +31,7 @@ def _download(url: str) -> str:
 
 def _read_release(kind: str, season: int, columns=None) -> pd.DataFrame | None:
     names = {"pbp": f"play_by_play_{season}", "injuries": f"injuries_{season}",
-             "snap_counts": f"snap_counts_{season}"}
+             "snap_counts": f"snap_counts_{season}", "stats_player": f"stats_player_week_{season}"}
     try:
         path = _download(f"{RELEASES}/{kind}/{names[kind]}.parquet")
     except Exception as e:  # season not published yet, etc.
@@ -183,11 +183,44 @@ def fill_forecasts(g: pd.DataFrame, horizon_days: int = 15) -> pd.DataFrame:
     return g
 
 
+# ---------------------------------------------------------------- player stats (props)
+
+PLAYER_COLS = ["player_id", "player_display_name", "position", "season", "week", "season_type", "game_id",
+               "team", "opponent_team", "completions", "attempts", "passing_yards", "passing_tds",
+               "passing_interceptions", "carries", "rushing_yards", "rushing_tds", "receptions", "targets",
+               "receiving_yards", "receiving_tds", "target_share"]
+
+
+def player_stats_for_season(season: int) -> pd.DataFrame | None:
+    d = _read_release("stats_player", season, PLAYER_COLS)
+    if d is None:
+        return None
+    d = d[d.position.isin(["QB", "RB", "WR", "TE", "FB"])].copy()
+    d["team"] = d.team.replace(FRANCHISE)
+    d["opponent_team"] = d.opponent_team.replace(FRANCHISE)
+    d = d.rename(columns={"player_display_name": "player"})
+    return d[["season", "week", "player_id"] + [c for c in d.columns if c not in ("season", "week", "player_id")]]
+
+
+def player_injury_status(season: int) -> pd.DataFrame | None:
+    """Latest injury-report status per player for each week (to drop players ruled Out)."""
+    inj = _read_release("injuries", season)
+    if inj is None:
+        return None
+    inj["team"] = inj.team.replace(FRANCHISE)
+    return inj[["season", "week", "team", "gsis_id", "full_name", "position", "report_status"]]
+
+
 # ---------------------------------------------------------------- CLI
 
-def refresh(seasons, epa=True, injuries=True):
+def refresh(seasons, epa=True, injuries=True, players=True):
     os.makedirs(DATA, exist_ok=True)
     for s in seasons:
+        if players and s >= 2010:
+            print(f"player stats {s}...", flush=True)
+            d = player_stats_for_season(s)
+            if d is not None and len(d):
+                _upsert(os.path.join(DATA, "player_week.csv"), d, s)
         if epa:
             print(f"EPA {s}...", flush=True)
             d = team_epa_for_season(s)
@@ -205,6 +238,7 @@ if __name__ == "__main__":
     ap.add_argument("--season", type=int, nargs="*")
     ap.add_argument("--no-epa", action="store_true")
     ap.add_argument("--no-injuries", action="store_true")
+    ap.add_argument("--no-players", action="store_true")
     a = ap.parse_args()
     seasons = a.season or list(range(1999, pd.Timestamp.now().year + 1))
-    refresh(seasons, epa=not a.no_epa, injuries=not a.no_injuries)
+    refresh(seasons, epa=not a.no_epa, injuries=not a.no_injuries, players=not a.no_players)

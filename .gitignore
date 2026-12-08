@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 data/
+output/
+props_lines.csv

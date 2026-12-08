@@ -1,6 +1,6 @@
 # NFL betting model
 
-An NFL model for **spreads, moneylines and totals**. It combines Elo ratings, opponent-adjusted
+An NFL model for **spreads, moneylines, totals and player props**. It combines Elo ratings, opponent-adjusted
 EPA from play-by-play, injury reports weighted by snap counts, and game-day weather. It blends
 its estimates with the betting line, flags bets with positive expected value, and sizes them with
 fractional Kelly. It's tested out of sample against 15 seasons of closing lines.
@@ -12,6 +12,16 @@ pip install -r requirements.txt
 python -m nflmodel.data              # one-time: build EPA + injury caches (~2 min, streams ~1.5 GB)
 python predict.py --refresh          # update this season's data, fetch weather, show this week's picks
 python backtest.py > BACKTEST.md     # re-tune and re-run the historical test
+python backtest_props.py > PROPS_BACKTEST.md
+```
+
+For player props:
+
+```bash
+python props.py                      # projections for every relevant player this week
+python props.py --template           # writes props_lines.csv; fill in your book's lines
+python props.py --lines props_lines.csv --bankroll 1000   # flags +EV props with stakes
+python props.py --player "Josh Allen"
 ```
 
 Injury reports come out Wednesday to Friday, so run `predict.py --refresh` again late in the week.
@@ -51,6 +61,32 @@ sportsbook's prices. The odds CSV has columns `away_team,home_team` (or `game_id
 6. **Probabilities & EV**: a normal distribution around the blended number gives cover and
    over/under probabilities, with pushes handled. A logistic fit gives win probability. EV and
    Kelly stakes use the posted prices.
+
+## Player props (`nflmodel/props.py`, `props.py`)
+
+Props covered: passing yards, attempts, completions, passing TDs, rushing yards, rushing
+attempts, receptions, receiving yards, and anytime TD.
+
+- **Data:** nflverse weekly player stats (2010+), plus this week's injury report. Players listed
+  Out or Doubtful are dropped, and only the listed starting QB gets QB props.
+- **Projection:** each prop starts from the player's recent production, with recent games
+  weighted more heavily. It's then adjusted for game script (the team's implied points from the
+  spread and total), how much of that stat the opponent allows to the position, wind, cold, and
+  home/away. The adjustments scale with the player's baseline, so a soft defense moves a WR1 more
+  than a WR4. Coefficients are fit by ridge regression, walk-forward by season.
+- **Probabilities:** over/under chances come from the model's historical errors, which keeps the
+  skew in yardage stats. They're then pulled slightly toward 50% to fix overconfidence. TD props
+  use a Poisson distribution. The table shows medians, because books set yardage lines near the
+  median, which sits below the average.
+- **Lines:** there's no free source of prop odds, so you enter your book's lines in a CSV
+  (`--template` pre-fills every player and prop). The output gives the model's probability, fair
+  odds, EV and a stake for each one.
+
+**Results (see PROPS_BACKTEST.md):** projections beat a player's recent average by 1–3% on every
+prop, and probabilities are close to calibrated (2015–2026, out of sample). Betting profit
+**can't be tested**, because there's no free history of prop lines. Prop markets are generally
+considered softer than spreads, but limits are low. Treat a big edge as a reason to check the
+news, not as free money.
 
 ## Honest results (see BACKTEST.md)
 
