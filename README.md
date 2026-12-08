@@ -34,6 +34,23 @@ sportsbook's prices. The odds CSV has columns `away_team,home_team` (or `game_id
 `spread_line` follows the nflverse sign convention: it is the home team's expected margin, so
 **+3 means the home team is favored by 3**.
 
+## Weekly top 10 and record
+
+```bash
+python picks.py --refresh            # grade last week, then make/show this week's top 10
+python picks.py --record             # record by category
+python picks.py --prop-lines props_lines.csv   # let player props compete for the top 10
+python picks.py --replace            # re-pick games that haven't kicked off (after injury news)
+```
+
+The top 10 are the highest-EV bets across spreads, moneylines, totals and (with your lines)
+player props. A spread and a moneyline on the same team count as one bet. "Edges" over 15% are
+skipped, because they almost always mean the model is missing news. Picks are saved to
+`picks/ledger.csv` with the line and price at the moment they were made. Running again in the
+same week shows the same picks, so the record can't be cherry-picked. Each run grades finished
+games and prints wins, losses, pushes and units for each category. A prop on a player who doesn't
+play is graded as a push (void).
+
 ## How it works
 
 1. **Data** (`nflmodel/data.py`), all free:
