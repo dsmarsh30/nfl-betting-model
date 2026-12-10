@@ -6,7 +6,7 @@
     python picks.py --prop-lines props_lines.csv   # let player props compete for the top 10
     python picks.py --replace       # re-pick games that haven't kicked off yet (new lines/injuries)
 
-Only Thursday picks are official: on other days the top 10 is shown as a preview and not recorded
+Only Friday picks are official (OFFICIAL_DAY): on other days the top 10 is shown as a preview and not recorded
 (--official overrides). Official picks are saved to picks/ledger.csv the first time they're made for a week, along with the line and
 price at that moment, and graded against those. Running again later in the week shows the same
 picks unless --replace is given; --replace never touches games that have already started."""
@@ -23,6 +23,7 @@ from nflmodel.features import GAMES_URL, EloParams, build_features, load_games
 from nflmodel.model import american_to_decimal, blend_with_market, pick_bets, walk_forward
 
 PARAMS = EloParams(k=16, hfa=65, qb_penalty=40)
+OFFICIAL_DAY = "Friday"   # the only day (US/Eastern) whose picks count toward the record
 LEDGER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks", "ledger.csv")
 COLUMNS = ["season", "week", "rank", "category", "game_id", "kickoff", "pick", "side", "team", "player",
            "prop", "line", "odds", "ev", "model_prob", "made_at", "result", "actual", "units"]
@@ -195,7 +196,7 @@ def main():
     ap.add_argument("--replace", action="store_true", help="re-pick this week's games that haven't started")
     ap.add_argument("-n", type=int, default=10)
     ap.add_argument("--official", action="store_true",
-                    help="record picks even if it isn't Thursday (normally only Thursday picks count)")
+                    help="record picks even if it isn't the official day (Friday)")
     a = ap.parse_args()
 
     if a.refresh:
@@ -207,7 +208,7 @@ def main():
     led = grade(load_ledger(), games)
     save_ledger(led)
     if a.record:
-        print("\nRecord (official Thursday top-10 picks)\n")
+        print(f"\nRecord (official {OFFICIAL_DAY} top-10 picks)\n")
         print(record_table(led))
         return
 
@@ -218,15 +219,15 @@ def main():
     games["kickoff"] = kickoff_times(games)
     started = set(games[(games.season == season) & (games.week == week) & (games.kickoff <= now)].game_id)
 
-    official_day = now.tz_convert("America/New_York").day_name() == "Thursday"
+    official_day = now.tz_convert("America/New_York").day_name() == OFFICIAL_DAY
     locked = ((led.season == season) & (led.week == week)).any()
     if not (official_day or a.official) and not (locked and not a.replace):
         c = make_picks(season, week, games, a.prop_lines, exclude_games=started).head(a.n)
         prev = c.assign(season=season, week=week, made_at=now.strftime("%Y-%m-%d %H:%M"), result="",
                         actual="", units=np.nan, kickoff="", rank=range(1, len(c) + 1))
-        print("PREVIEW ONLY: not recorded. Official picks (the ones the record tracks) are made on Thursdays.")
+        print(f"PREVIEW ONLY: not recorded. Official picks (the ones the record tracks) are made on {OFFICIAL_DAY}s.")
         show_week(prev[COLUMNS], season, week)
-        print("\nRecord (official Thursday top-10 picks)\n")
+        print(f"\nRecord (official {OFFICIAL_DAY} top-10 picks)\n")
         print(record_table(led))
         return
 
@@ -250,7 +251,7 @@ def main():
 
     show_week(led, season, week)
     print("\nEV = expected profit per $1 bet at that price. Model = model's chance the bet wins.")
-    print("\nRecord (official Thursday top-10 picks)\n")
+    print(f"\nRecord (official {OFFICIAL_DAY} top-10 picks)\n")
     print(record_table(led))
 
 
